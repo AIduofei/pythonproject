@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>北窗 · 当前运行任务 + 关键洞察（局部高保真）</title>
+<style>
+  :root{
+    --bg:#1F1D19;
+    --bg-2:#242119;
+    --panel:#272420;
+    --panel-2:#2C2823;
+    --hair:#3B362E;
+    --hair-2:#322D26;
+    --ink:#E9E1D2;
+    --ink-2:#A69C8B;
+    --ink-3:#7C7364;
+    --copper:#B0814C;
+    --daylight:#CFC7B6;
+    --olive:#8A9A79;
+    --rust:#AC5741;
+
+    --serif:"Songti SC","STSong","SimSun","宋体",Georgia,serif;
+    --ui:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+    --mono:"Cascadia Mono","Consolas","SF Mono",monospace;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(70% 52% at 12% -6%,rgba(207,199,182,.07),transparent 68%),
+      linear-gradient(180deg,var(--bg-2),var(--bg) 58%);
+    color:var(--ink);
+    font-family:var(--ui);
+    font-size:13.5px;line-height:1.75;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{max-width:1120px;margin:0 auto;padding:34px 40px 60px;}
+
+  /* ---------- 顶栏 ---------- */
+  .bar{
+    display:flex;align-items:baseline;justify-content:space-between;gap:24px;
+    padding-bottom:13px;border-bottom:1px solid var(--hair-2);
+  }
+  .bar .mark{
+    font-family:var(--serif);font-size:12.5px;letter-spacing:.28em;
+    color:var(--daylight);text-transform:uppercase;opacity:.85;
+  }
+  .bar .crumb{font-size:11.5px;color:var(--ink-3);letter-spacing:.04em;margin-left:18px;}
+  .bar .crumb b{font-weight:400;color:var(--ink-2);}
+  .bar .state{display:flex;align-items:baseline;gap:16px;font-size:11px;letter-spacing:.08em;color:var(--ink-3);}
+  .bar .state .on{color:var(--copper);}
+  .bar .state .dot{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--copper);vertical-align:2px;margin-right:7px;}
+  .bar .clock{font-family:var(--mono);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;}
+
+  /* ---------- 静物台：非对称两栏，沿 12° 斜线错位 ---------- */
+  .scene{
+    position:relative;margin-top:34px;
+    display:grid;grid-template-columns:1.24fr .76fr;
+    gap:32px;align-items:start;
+  }
+  /* 视线：两段 12° 细线，只在缝隙里出现 */
+  .sight{position:absolute;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(207,199,182,.16),transparent);}
+  .sight.a{left:60%;top:-8px;width:210px;height:1px;transform:rotate(-12deg);transform-origin:left center;}
+  .sight.b{left:-2%;bottom:-34px;width:44%;height:1px;transform:rotate(-12deg);transform-origin:left center;opacity:.55;}
+
+  .obj{
+    position:relative;
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--hair);
+    border-radius:8px;
+    box-shadow:14px 18px 40px -26px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.35);
+    padding:22px 24px 18px;
+  }
+  /* 窗光：面板上缘一道极淡亮边，方向统一 */
+  .obj::before{
+    content:"";position:absolute;left:1px;right:1px;top:0;height:1px;
+    border-radius:8px 8px 0 0;
+    background:linear-gradient(90deg,rgba(207,199,182,.26),rgba(207,199,182,.05) 62%,transparent);
+  }
+  .obj.right{margin-top:34px;}
+
+  /* 任务头 */
+  .task-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;}
+  .task-head h2{
+    margin:0;font-family:var(--serif);font-size:20px;font-weight:400;
+    letter-spacing:.025em;line-height:1.45;color:var(--ink);
+  }
+  .task-head .sub{margin-top:5px;font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.04em;}
+  .task-head .step-no{font-family:var(--mono);font-size:11px;color:var(--copper);letter-spacing:.08em;white-space:nowrap;padding-top:4px;}
+
+  /* 工序：罗马数字列，沿同一基线 */
+  .steps{
+    display:grid;grid-template-columns:repeat(5,1fr);
+    margin-top:20px;padding-top:14px;border-top:1px solid var(--hair-2);
+  }
+  .steps div{padding-right:12px;}
+  .steps .no{
+    font-family:var(--serif);font-size:11px;letter-spacing:.14em;color:var(--ink-3);
+    display:block;margin-bottom:4px;
+  }
+  .steps .nm{font-size:11.5px;color:var(--ink-3);letter-spacing:.02em;}
+  .steps .tm{display:block;font-family:var(--mono);font-size:9.5px;color:#5E5749;margin-top:2px;}
+  .steps .done .nm{color:var(--ink-2);}
+  .steps .now .no{color:var(--copper);}
+  .steps .now .nm{color:var(--ink);}
+  .steps .now .tm{color:var(--copper);}
+
+  /* 陈列：三个物件并排，像桌上的静物 */
+  .specimen{display:grid;grid-template-columns:repeat(4,1fr);margin-top:18px;gap:0;}
+  .specimen div{padding-right:14px;}
+  .specimen div + div{padding-left:14px;border-left:1px solid var(--hair-2);}
+  .specimen .k{font-size:9.5px;letter-spacing:.14em;color:var(--ink-3);margin-bottom:5px;}
+  .specimen .v{font-family:var(--mono);font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .specimen .v small{font-size:10px;color:var(--ink-3);margin-left:3px;}
+
+  /* 曲线 */
+  .curve{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair-2);}
+  .curve .head{display:flex;justify-content:space-between;align-items:baseline;font-size:9.5px;letter-spacing:.14em;color:var(--ink-3);margin-bottom:8px;}
+  .curve .head em{font-style:normal;font-family:var(--mono);letter-spacing:.02em;color:var(--ink-2);font-size:10px;}
+  .curve svg{display:block;width:100%;height:46px;}
+  .curve .fill{fill:rgba(176,129,76,.07);}
+  .curve .line{fill:none;stroke:var(--copper);stroke-width:1;}
+  .curve .base{stroke:var(--hair);stroke-width:1;stroke-dasharray:3 4;}
+  .curve .pt{fill:var(--daylight);}
+  .curve .lbl{font-family:var(--mono);font-size:8.5px;fill:var(--ink-3);}
+
+  /* 日志：桌下的影子 */
+  .logstrip{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair-2);font-family:var(--mono);font-size:10.5px;line-height:1.95;color:var(--ink-3);}
+  .logstrip b{font-weight:400;color:var(--ink-2);}
+  .logstrip time{color:#5E5749;margin-right:9px;}
+
+  .task-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-top:12px;border-top:1px solid var(--hair-2);font-size:11.5px;color:var(--ink-3);}
+  .task-foot a{color:var(--copper);text-decoration:none;letter-spacing:.03em;border-bottom:1px solid rgba(176,129,76,.4);padding-bottom:1px;transition:color .18s var(--ease),border-color .18s var(--ease);}
+  .task-foot a:hover{color:var(--daylight);border-color:var(--daylight);}
+  :focus-visible{outline:1px solid var(--daylight);outline-offset:3px;}
+
+  /* 洞察：稍高一档的“窗” */
+  .cap{font-family:var(--serif);font-size:9.5px;letter-spacing:.22em;color:var(--ink-3);padding-bottom:11px;border-bottom:1px solid var(--hair-2);margin-bottom:16px;}
+  .claim{margin:0 0 18px;font-family:var(--serif);font-size:16px;line-height:1.9;letter-spacing:.015em;color:var(--ink);}
+  .claim em{font-style:normal;color:var(--daylight);}
+  .ev{list-style:none;margin:0;padding:0;}
+  .ev li{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:center;padding:7px 0;}
+  .ev .n{font-family:var(--mono);font-size:10px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ev .t{height:1px;background:var(--hair);position:relative;margin-top:4px;}
+  .ev .t i{position:absolute;left:0;top:0;height:1px;background:var(--copper);}
+  .ev .p{text-align:right;font-family:var(--mono);font-size:10px;color:var(--copper);font-variant-numeric:tabular-nums;}
+  .src{margin-top:15px;padding-top:11px;border-top:1px solid var(--hair-2);font-family:var(--mono);font-size:9.5px;line-height:1.9;color:var(--ink-3);letter-spacing:.02em;}
+  .src b{font-weight:400;color:var(--ink-2);}
+
+  /* 桌面边沿：一条横线，把物件收住 */
+  .table-edge{
+    margin-top:44px;height:1px;
+    background:linear-gradient(90deg,rgba(207,199,182,.20),rgba(207,199,182,.06) 48%,transparent);
+  }
+
+  @media (max-width:1000px){
+    .stage{padding:22px 20px 46px;}
+    .scene{grid-template-columns:1fr;gap:22px;}
+    .obj.right{margin-top:0;}
+    .sight{display:none;}
+    .specimen{grid-template-columns:repeat(2,1fr);row-gap:14px;}
+    .specimen div:nth-child(odd){padding-left:0;border-left:0;}
+    .task-head{flex-direction:column;gap:6px;}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="bar">
+    <div>
+      <span class="mark">AutoMiner</span>
+      <span class="crumb">运行记录 <b>R-20261216-0942</b></span>
+    </div>
+    <div class="state">
+      <span class="on"><span class="dot"></span>运行中</span>
+      <span>第 4 / 5 步</span>
+      <span class="clock">00:41</span>
+    </div>
+  </div>
+
+  <div class="scene">
+    <div class="sight a"></div>
+    <div class="sight b"></div>
+
+    <!-- 左：桌面上的主物件 -->
+    <section class="obj">
+      <div class="task-head">
+        <div>
+          <h2>乳腺癌良恶性分类</h2>
+          <div class="sub">breast_cancer.csv · 569 × 31 · seed 42 · 5 折分层</div>
+        </div>
+        <div class="step-no">04 / 05</div>
+      </div>
+
+      <div class="steps">
+        <div class="done"><span class="no">Ⅰ</span><span class="nm">读取画像</span><span class="tm">0.8s</span></div>
+        <div class="done"><span class="no">Ⅱ</span><span class="nm">清洗</span><span class="tm">1.4s</span></div>
+        <div class="done"><span class="no">Ⅲ</span><span class="nm">特征</span><span class="tm">2.1s</span></div>
+        <div class="now"><span class="no">Ⅳ</span><span class="nm">建模</span><span class="tm">进行中</span></div>
+        <div><span class="no">Ⅴ</span><span class="nm">评估</span><span class="tm">待执行</span></div>
+      </div>
+
+      <div class="specimen">
+        <div><div class="k">模型</div><div class="v">logistic<small>regression</small></div></div>
+        <div><div class="k">搜索</div><div class="v">12/24<small>组</small></div></div>
+        <div><div class="k">特征</div><div class="v">24<small>/ 30</small></div></div>
+        <div><div class="k">耗时</div><div class="v">18.4<small>s</small></div></div>
+      </div>
+
+      <div class="curve">
+        <div class="head">
+          <span>交叉验证准确率 · 逐组</span>
+          <em>最优 0.962 · 基线 0.948</em>
+        </div>
+        <svg viewBox="0 0 560 46" preserveAspectRatio="none" aria-label="逐组交叉验证准确率">
+          <line class="base" x1="0" y1="30" x2="560" y2="30"/>
+          <path class="fill" d="M10,34 L60,31 L110,33 L160,26 L210,29 L260,21 L310,24 L360,18 L410,20 L460,14 L510,16 L552,11 L552,46 L10,46 Z"/>
+          <polyline class="line" points="10,34 60,31 110,33 160,26 210,29 260,21 310,24 360,18 410,20 460,14 510,16 552,11"/>
+          <circle class="pt" cx="552" cy="11" r="1.9"/>
+          <text class="lbl" x="552" y="43" text-anchor="end">C=0.62</text>
+        </svg>
+      </div>
+
+      <div class="logstrip">
+        <div><time>09:42:07</time><b>规则引擎</b>　目标列 2 类、均衡度 0.63，判为二分类</div>
+        <div><time>09:42:11</time><b>特征</b>　方差阈值 0.01 剔除 6 列，保留 24 维</div>
+        <div><time>09:42:19</time><b>建模</b>　网格 24 组 · 已评估 12 组 · 当前最优 0.962</div>
+      </div>
+
+      <div class="task-foot">
+        <span>预计剩余 12 组，约 19 秒</span>
+        <a href="#">查看本轮参数对比 →</a>
+      </div>
+    </section>
+
+    <!-- 右：稍高一档的窗 -->
+    <aside class="obj right">
+      <div class="cap">关键洞察 · 01</div>
+      <p class="claim">把这台分类器唯一依赖的那根支柱抽掉，准确率会掉 <em>0.031</em>。</p>
+
+      <ul class="ev">
+        <li>
+          <div><div class="n">worst concave points</div><div class="t"><i style="width:100%"></i></div></div>
+          <div class="p">0.184</div>
+        </li>
+        <li>
+          <div><div class="n">worst perimeter</div><div class="t"><i style="width:78%"></i></div></div>
+          <div class="p">0.143</div>
+        </li>
+        <li>
+          <div><div class="n">mean concave points</div><div class="t"><i style="width:64%"></i></div></div>
+          <div class="p">0.118</div>
+        </li>
+      </ul>
+
+      <div class="src">
+        置换重要性 · 5 折重复 10 次<br />
+        数据 sha256 <b>4f1c…9ab2</b> · seed <b>42</b>
+      </div>
+    </aside>
+  </div>
+
+  <div class="table-edge"></div>
+</div>
+</body>
+</html>

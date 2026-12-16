@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AutoMiner · 潮汐面 v2（首页样张）</title>
+<style>
+  :root{
+    /* 低饱和、冷调纸面：先去掉了原来的米沙色与珊瑚色 */
+    --paper:#F7F8F6;
+    --wash:#EDF1EE;
+    --ink:#182320;
+    --stone:#5C6B66;
+    --stone-2:#8A9994;
+    --sea:#35635C;
+    --sea-pale:#A9C3BC;
+    --clay:#8E6250;
+
+    --sans:"Microsoft YaHei UI","Microsoft YaHei","等线","PingFang SC",sans-serif;
+    --light:"Microsoft YaHei UI Light","DengXian Light","等线 Light","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+    --num:"Bahnschrift","Consolas","Segoe UI",sans-serif;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 56px;}
+
+  /* ---------- 顶栏：不用色带，只用一条极淡的分隔 ---------- */
+  .topbar{border-bottom:1px solid rgba(24,35,32,.07);}
+  .topbar .wrap{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:24px;padding-top:22px;padding-bottom:20px;
+  }
+  .brand{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;}
+  .brand-name{
+    font-family:var(--num);font-weight:400;
+    font-size:15px;letter-spacing:.16em;color:var(--ink);
+  }
+  .brand-sub{font-size:13px;color:var(--stone-2);letter-spacing:.02em;}
+  .running{font-size:12.5px;color:var(--stone);letter-spacing:.02em;}
+  .running i{
+    display:inline-block;width:5px;height:5px;border-radius:50%;
+    background:var(--sea-pale);margin-right:8px;vertical-align:1px;
+  }
+
+  /* ---------- 首屏 ---------- */
+  .hero{
+    display:grid;
+    grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+    gap:88px;
+    align-items:start;
+    padding:104px 0 88px;
+  }
+  .hero h1{
+    font-family:var(--light);
+    font-weight:300;
+    font-size:62px;
+    line-height:1.18;
+    letter-spacing:.004em;
+    margin:0 0 28px;
+    color:var(--ink);
+  }
+  .hero .lead{
+    margin:0;
+    max-width:29em;
+    font-size:16px;
+    line-height:1.95;
+    color:var(--stone);
+  }
+
+  /* 水位线：全页唯一的一次入场动作 */
+  .waterline{
+    height:1px;background:var(--sea-pale);
+    transform:scaleX(0);transform-origin:left center;
+    animation:spread .9s var(--ease) .1s forwards;
+  }
+  @keyframes spread{to{transform:scaleX(1);}}
+
+  /* 就绪度：细表格，不做柱子 */
+  .ready dl{
+    margin:0;font-size:13px;
+  }
+  .ready .row{
+    display:flex;justify-content:space-between;gap:16px;
+    padding:13px 0;
+    border-bottom:1px solid rgba(24,35,32,.07);
+  }
+  .ready .row:first-child{border-top:1px solid rgba(24,35,32,.07);}
+  .ready dt{color:var(--stone-2);letter-spacing:.02em;font-size:12.5px;margin:0;}
+  .ready dd{margin:0;text-align:right;color:var(--ink);font-size:13px;}
+  .ready dd.num{font-family:var(--num);letter-spacing:.02em;font-variant-numeric:tabular-nums;}
+  .ready dd.miss{color:var(--clay);}
+  .ready .foot-note{
+    margin:18px 0 0;font-size:12.5px;line-height:1.75;color:var(--stone-2);max-width:26em;
+  }
+
+  /* ---------- 数据区 ---------- */
+  .section{padding:0 0 96px;}
+  .sec-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    gap:48px;padding-bottom:22px;
+  }
+  .sec-head h2{
+    margin:0;font-family:var(--light);font-weight:300;font-size:25px;
+    letter-spacing:.01em;color:var(--ink);flex:none;
+  }
+  .sec-head p{
+    margin:0;font-size:13px;line-height:1.8;color:var(--stone-2);max-width:30em;
+  }
+
+  /* 行式清单：靠留白与发丝线分隔，不用卡片 */
+  .rows{border-top:1px solid rgba(24,35,32,.09);}
+  .row-item{
+    display:grid;
+    grid-template-columns:236px minmax(0,1fr) 176px 150px 74px;
+    align-items:baseline;
+    gap:28px;
+    padding:22px 0 20px;
+    border-bottom:1px solid rgba(24,35,32,.07);
+    position:relative;
+    transition:background .25s var(--ease);
+  }
+  .row-item:hover{background:rgba(53,99,92,.035);}
+  .row-item.on{background:rgba(53,99,92,.05);}
+  .row-item.on::before{
+    content:"";position:absolute;left:-56px;top:0;bottom:0;width:1px;
+    background:var(--sea);
+  }
+  .row-item h3{
+    margin:0;font-size:16px;font-weight:400;letter-spacing:.01em;color:var(--ink);
+  }
+  .row-item .desc{
+    font-size:13px;color:var(--stone);line-height:1.65;
+  }
+  .row-item .meta{
+    font-size:12.5px;color:var(--stone-2);letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;
+  }
+  .bar-cell{position:relative;height:2px;background:rgba(24,35,32,.06);}
+  .bar{
+    position:absolute;left:0;top:0;height:2px;background:var(--sea);
+    transform:scaleX(0);transform-origin:left center;
+    animation:grow .8s var(--ease) forwards;
+  }
+  .row-item:nth-child(1) .bar{animation-delay:.30s}
+  .row-item:nth-child(2) .bar{animation-delay:.38s}
+  .row-item:nth-child(3) .bar{animation-delay:.46s}
+  .row-item:nth-child(4) .bar{animation-delay:.54s}
+  @keyframes grow{to{transform:scaleX(1);}}
+  .mean-tick{
+    position:absolute;left:37.4%;top:-5px;bottom:-5px;width:1px;
+    border-left:1px dashed rgba(53,99,92,.3);
+  }
+  .row-item .value{
+    text-align:right;font-family:var(--num);font-weight:300;
+    font-size:19px;letter-spacing:.02em;color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .row-item .value span{font-size:11.5px;color:var(--stone-2);letter-spacing:.04em;}
+
+  /* ---------- 两条路 ---------- */
+  .paths{display:grid;grid-template-columns:1.45fr 1fr;gap:88px;padding-top:6px;}
+  .path h3{
+    margin:0 0 12px;font-family:var(--light);font-weight:300;
+    font-size:21px;letter-spacing:.012em;color:var(--ink);
+  }
+  .path p{margin:0 0 20px;font-size:14px;line-height:1.9;color:var(--stone);max-width:30em;}
+  .flow{
+    margin:0 0 26px;padding:0;list-style:none;
+    font-size:13px;color:var(--stone);
+  }
+  .flow li{
+    padding:10px 0;border-top:1px solid rgba(24,35,32,.07);
+    display:flex;gap:18px;align-items:baseline;
+  }
+  .flow li b{
+    font-weight:400;color:var(--ink);min-width:52px;font-size:13px;
+  }
+  .flow li span{flex:1;}
+  .flow li em{
+    font-style:normal;color:var(--stone-2);font-family:var(--num);
+    font-size:11.5px;letter-spacing:.03em;
+  }
+
+  .actions{display:flex;align-items:center;gap:26px;flex-wrap:wrap;}
+  .btn-primary{
+    display:inline-block;padding:12px 26px;border-radius:3px;
+    background:var(--sea);color:#F4F8F6;text-decoration:none;
+    font-size:13.5px;letter-spacing:.04em;
+    transition:background .25s var(--ease);
+  }
+  .btn-primary:hover{background:#2A5049;}
+  .btn-text{
+    color:var(--sea);text-decoration:none;font-size:13.5px;letter-spacing:.03em;
+    border-bottom:1px solid rgba(53,99,92,.35);padding-bottom:2px;
+    transition:border-color .25s var(--ease),color .25s var(--ease);
+  }
+  .btn-text:hover{border-color:var(--sea);}
+
+  .aside{padding-top:2px;}
+  .aside h3{
+    margin:0 0 12px;font-size:14px;font-weight:400;color:var(--ink);
+  }
+  .aside p{margin:0 0 20px;font-size:13px;line-height:1.85;color:var(--stone);}
+  .aside dl{margin:0;font-size:12.5px;}
+  .aside .r{
+    display:flex;justify-content:space-between;gap:14px;
+    padding:9px 0;border-top:1px solid rgba(24,35,32,.07);
+  }
+  .aside .r:last-child{border-bottom:1px solid rgba(24,35,32,.07);}
+  .aside dt{color:var(--stone-2);margin:0;}
+  .aside dd{margin:0;font-family:var(--num);color:var(--stone);letter-spacing:.02em;}
+
+  /* ---------- 页脚 ---------- */
+  .foot{
+    border-top:1px solid rgba(24,35,32,.09);
+    display:flex;justify-content:space-between;gap:32px;
+    padding:26px 0 64px;font-size:12.5px;color:var(--stone-2);
+    line-height:1.7;
+  }
+  .foot b{font-weight:400;color:var(--stone);}
+
+  @media (max-width:960px){
+    .wrap{padding:0 26px;}
+    .hero{grid-template-columns:1fr;gap:52px;padding:64px 0 56px;}
+    .hero h1{font-size:38px;}
+    .row-item{grid-template-columns:1fr 96px;gap:8px 20px;padding:20px 0;}
+    .row-item h3{grid-column:1;}
+    .row-item .desc{grid-column:1;}
+    .row-item .meta{grid-column:1;}
+    .bar-cell{grid-column:1;margin-top:10px;}
+    .row-item .value{grid-column:2;grid-row:1;}
+    .row-item.on::before{left:-26px;}
+    .paths{grid-template-columns:1fr;gap:52px;}
+    .sec-head{flex-direction:column;gap:12px;}
+    .foot{flex-direction:column;gap:10px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;}
+    .waterline{transform:scaleX(1);}
+    .bar{transform:scaleX(1);}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-name">AUTOMINER</span>
+      <span class="brand-sub">白盒自动化数据挖掘工作台</span>
+    </div>
+    <div class="running"><i></i>规则引擎待命</div>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div>
+      <h1>每一步，<br />都看得见。</h1>
+      <p class="lead">上传数据，交给智能体，或自己一步一步来。清洗、特征、建模、评估——每一层的判断依据、耗时与中间产物都摆在明面上，跑完还能整段回放。</p>
+    </div>
+
+    <div class="ready">
+      <dl>
+        <div class="row"><dt>当前数据集</dt><dd>乳腺癌 Breast Cancer</dd></div>
+        <div class="row"><dt>目标列</dt><dd class="num">target</dd></div>
+        <div class="row"><dt>云端算力</dt><dd class="miss">未配置</dd></div>
+      </dl>
+      <p class="foot-note">未配置或断网时，流程自动降级为规则引擎，四步依然完整可演示。</p>
+    </div>
+  </section>
+
+  <div class="waterline"></div>
+
+  <section class="section" style="padding-top:64px">
+    <div class="sec-head">
+      <h2>数据仓里现有的数据集</h2>
+      <p>四个内置数据集随应用启动自动入库，上传的 CSV 会新增一行。横条长度就是样本量，虚线为四者平均 673 行。</p>
+    </div>
+
+    <div class="rows">
+      <article class="row-item">
+        <h3>鸢尾花 Iris</h3>
+        <div class="desc">花萼与花瓣尺寸，三个品种</div>
+        <div class="meta">4 特征 · 3 类 · 缺失 0.0%</div>
+        <div class="bar-cell"><div class="bar" style="width:8.3%"></div></div>
+        <div class="value">150<span> 行</span></div>
+      </article>
+
+      <article class="row-item">
+        <h3>葡萄酒 Wine</h3>
+        <div class="desc">13 项化学成分，三个酒源</div>
+        <div class="meta">13 特征 · 3 类 · 缺失 0.0%</div>
+        <div class="bar-cell"><div class="bar" style="width:9.9%"></div></div>
+        <div class="value">178<span> 行</span></div>
+      </article>
+
+      <article class="row-item on">
+        <h3>乳腺癌 Breast Cancer</h3>
+        <div class="desc">细胞核形态，良性与恶性</div>
+        <div class="meta">30 特征 · 2 类 · 缺失 0.0%</div>
+        <div class="bar-cell"><div class="mean-tick"></div><div class="bar" style="width:31.6%"></div></div>
+        <div class="value">569<span> 行</span></div>
+      </article>
+
+      <article class="row-item">
+        <h3>手写数字 Digits</h3>
+        <div class="desc">8×8 像素特征，十个数字</div>
+        <div class="meta">64 特征 · 10 类 · 缺失 0.0%</div>
+        <div class="bar-cell"><div class="bar" style="width:99.8%"></div></div>
+        <div class="value">1797<span> 行</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head">
+      <h2>两条路，都要讲清为什么</h2>
+    </div>
+
+    <div class="paths">
+      <div class="path">
+        <h3>交给智能体，一步到底</h3>
+        <p>智能体读取数据画像后自行挑选工具链，边做边写理由；断网时同一套流程由规则引擎接管，步骤与结论保持一致。</p>
+        <ul class="flow">
+          <li><b>读取</b><span>数据画像与目标列</span><em>context</em></li>
+          <li><b>决策</b><span>选工具与参数</span><em>plan</em></li>
+          <li><b>解释</b><span>为什么这么选</span><em>reason</em></li>
+          <li><b>归档</b><span>产物与日志落盘</span><em>run</em></li>
+        </ul>
+        <div class="actions">
+          <a class="btn-primary" href="#">开始自动挖掘</a>
+          <a class="btn-text" href="#">先看一次回放</a>
+        </div>
+      </div>
+
+      <aside class="aside">
+        <h3>手动路线</h3>
+        <p>清洗、特征、建模、评估四步分开做，每步都能单独改参数、看产物。</p>
+        <dl>
+          <div class="r"><dt>运行产物</dt><dd>runs/</dd></div>
+          <div class="r"><dt>过程日志</dt><dd>logs/</dd></div>
+          <div class="r"><dt>数据集仓</dt><dd>data/datasets/</dd></div>
+        </dl>
+        <div class="actions" style="margin-top:22px">
+          <a class="btn-text" href="#">逐步手动挖掘</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div>白盒承诺：每个中间对象都是可打开的 <b>DataFrame 与模型</b>，不藏在黑箱里。</div>
+    <div>AutoMiner · 样张 v2 · 仅首页</div>
+  </footer>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+# 环境
+.venv/
+venv/
+.env
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 运行产物（首次启动会自动重建，不入库）
+data/datasets/
+runs/
+logs/
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AutoMiner · 运行页样张（v5 同一语言）</title>
+<style>
+  :root{
+    --canvas:#F6F0E3;
+    --deep:#14291D;
+    --deep-2:#1B3728;
+    --deep-3:#22452F;
+    --gold:#B58A3B;
+    --gold-2:#D2A24C;
+    --gold-dim:rgba(181,138,59,.42);
+    --cream:#F3EBDC;
+    --cream-2:#C9BBA0;
+    --cream-3:#8E8672;
+    --sky:#7FA0AE;
+    --brick:#B0564A;
+
+    --serif:Georgia,"Times New Roman",SimSun,"宋体",serif;
+    --sans:"Microsoft YaHei UI","Microsoft YaHei","等线",sans-serif;
+    --mono:"Consolas","Cascadia Mono",monospace;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--deep);
+    color:var(--cream);
+    font-family:var(--sans);
+    font-size:14px;
+    line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+  }
+  .frame{position:fixed;inset:14px;border:1px solid rgba(181,138,59,.28);pointer-events:none;z-index:60;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 58px;}
+
+  /* ---------- 顶：运行状态 ---------- */
+  .top .wrap{
+    display:flex;align-items:center;justify-content:space-between;gap:28px;
+    padding-top:30px;padding-bottom:16px;
+    border-bottom:1px solid var(--gold-dim);
+  }
+  .ident{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;}
+  .ident .mark{font-family:var(--serif);font-size:15px;letter-spacing:.24em;color:var(--gold-2);}
+  .ident .dataset{font-size:13px;color:var(--cream-2);letter-spacing:.04em;}
+  .run-state{display:flex;align-items:center;gap:16px;font-size:12px;letter-spacing:.08em;color:var(--cream-2);}
+  .badge{
+    display:inline-flex;align-items:center;gap:7px;
+    border:1px solid var(--gold);color:var(--gold-2);
+    padding:4px 12px;font-size:11px;letter-spacing:.16em;
+  }
+  .badge i{
+    width:5px;height:5px;border-radius:50%;background:var(--gold-2);
+    animation:pulse 1.8s var(--ease) infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.35;transform:scale(.8);}}
+  .clock{font-family:var(--serif);font-size:15px;color:var(--cream);letter-spacing:.06em;font-variant-numeric:tabular-nums;}
+
+  /* 河：整页进度 */
+  .riverline{height:2px;background:rgba(181,138,59,.18);position:relative;overflow:hidden;}
+  .riverline i{
+    position:absolute;left:0;top:0;bottom:0;width:68%;
+    background:linear-gradient(90deg,var(--deep-3),var(--gold),var(--gold-2));
+    animation:flow 14s linear infinite;
+  }
+  @keyframes flow{
+    0%{background-position:0 0;}
+    100%{background-position:220px 0;}
+  }
+
+  /* ---------- 主体 ---------- */
+  .grid{
+    display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);
+    gap:54px;padding:40px 0 20px;
+  }
+
+  .label{
+    font-family:var(--serif);font-size:15px;font-weight:400;letter-spacing:.14em;
+    color:var(--gold-2);margin:0 0 18px;
+  }
+
+  /* ---------- 河道：五步 ---------- */
+  .stages{list-style:none;margin:0;padding:0;position:relative;}
+  .stages::before{
+    content:"";position:absolute;left:5px;top:8px;bottom:22px;width:1px;
+    background:linear-gradient(to bottom,var(--gold) 0%,var(--gold) 62%,rgba(181,138,59,.18) 62%);
+  }
+  .stage{
+    display:grid;grid-template-columns:minmax(0,1fr) 92px;
+    gap:8px 20px;padding:0 0 22px 26px;position:relative;
+  }
+  .stage::before{
+    content:"";position:absolute;left:0;top:7px;width:11px;height:11px;border-radius:50%;
+    background:var(--deep);border:2px solid rgba(181,138,59,.35);
+  }
+  .stage.done::before{background:var(--gold);border-color:var(--gold);}
+  .stage.now::before{background:var(--gold-2);border-color:var(--gold-2);box-shadow:0 0 0 5px rgba(210,162,76,.14);}
+  .stage h3{
+    margin:0;font-family:var(--serif);font-size:16px;font-weight:400;
+    letter-spacing:.06em;color:var(--cream);
+  }
+  .stage.done h3{color:var(--cream-2);}
+  .stage .out{font-size:12px;color:var(--cream-3);margin-top:3px;line-height:1.7;}
+  .stage .t{
+    text-align:right;font-family:var(--mono);font-size:11.5px;
+    color:var(--gold);letter-spacing:.04em;
+  }
+  .stage.now .t{color:var(--gold-2);}
+
+  /* ---------- 白盒日志 ---------- */
+  .log{
+    margin-top:8px;border-top:1px solid var(--gold-dim);padding-top:20px;
+  }
+  .log ol{list-style:none;margin:0;padding:0;}
+  .log li{
+    display:grid;grid-template-columns:58px 62px minmax(0,1fr);
+    gap:16px;padding:9px 0;border-bottom:1px solid rgba(181,138,59,.14);
+    font-size:12.5px;line-height:1.75;
+  }
+  .log time{
+    font-family:var(--mono);font-size:11px;color:var(--cream-3);letter-spacing:.02em;
+    padding-top:2px;
+  }
+  .log .who{font-size:11px;letter-spacing:.06em;color:var(--sky);padding-top:2px;}
+  .log .why{color:var(--cream-2);}
+  .log .why b{font-weight:400;color:var(--cream);}
+
+  /* ---------- 右栏：结果 ---------- */
+  .side{display:flex;flex-direction:column;gap:34px;}
+
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--gold-dim);}
+  .kpi{background:var(--deep-2);padding:16px 14px 14px;}
+  .kpi .k{font-size:10.5px;letter-spacing:.14em;color:var(--cream-3);margin-bottom:6px;}
+  .kpi .v{
+    font-family:var(--serif);font-size:27px;letter-spacing:.01em;color:var(--cream);
+    font-variant-numeric:lining-nums tabular-nums;line-height:1.1;
+  }
+  .kpi .d{font-size:10.5px;color:var(--gold);letter-spacing:.04em;margin-top:4px;}
+
+  /* 混淆矩阵：金深浅 */
+  .cm{display:grid;grid-template-columns:58px repeat(2,1fr);gap:2px;font-size:11px;}
+  .cm .h{color:var(--cream-3);letter-spacing:.06em;display:flex;align-items:center;justify-content:center;padding-bottom:4px;}
+  .cm .rl{color:var(--cream-3);display:flex;align-items:center;letter-spacing:.06em;}
+  .cm .cell{
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:16px;font-variant-numeric:tabular-nums;
+    padding:16px 0;color:#1A1408;
+  }
+  .cm .c1{background:var(--gold-2);}
+  .cm .c2{background:rgba(181,138,59,.22);color:var(--cream-2);}
+  .cm .c3{background:rgba(181,138,59,.12);color:var(--cream-2);}
+  .cm .c4{background:var(--gold);}
+
+  /* 特征重要性 */
+  .feat{list-style:none;margin:0;padding:0;font-size:12px;}
+  .feat li{display:grid;grid-template-columns:minmax(0,1fr) 130px 40px;gap:14px;align-items:center;padding:6px 0;}
+  .feat .n{color:var(--cream-2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .feat .bar{height:5px;background:rgba(181,138,59,.15);position:relative;}
+  .feat .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--gold),var(--gold-2));}
+  .feat .p{text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--gold);}
+
+  /* 产物 */
+  .files{list-style:none;margin:0;padding:0;font-size:12px;}
+  .files li{
+    display:flex;justify-content:space-between;gap:12px;
+    padding:7px 0;border-bottom:1px solid rgba(181,138,59,.14);
+    font-family:var(--mono);font-size:11px;color:var(--cream-2);letter-spacing:.02em;
+  }
+  .files span{color:var(--cream-3);}
+
+  /* ---------- 底：下一步 ---------- */
+  .next{
+    display:flex;align-items:center;justify-content:space-between;gap:28px;
+    border-top:1px solid var(--gold-dim);
+    margin-top:34px;padding:22px 0 60px;flex-wrap:wrap;
+  }
+  .next p{margin:0;font-size:12.5px;color:var(--cream-3);max-width:38em;}
+  .acts{display:flex;gap:24px;align-items:center;flex-wrap:wrap;}
+  .btn{
+    display:inline-block;padding:11px 28px;text-decoration:none;
+    background:var(--gold);color:#1A1408;border:1px solid var(--gold);
+    font-size:12.5px;letter-spacing:.14em;
+    transition:background .4s var(--ease),color .4s var(--ease);
+  }
+  .btn:hover{background:var(--gold-2);border-color:var(--gold-2);}
+  .btn-quiet{
+    font-size:12.5px;letter-spacing:.06em;color:var(--cream-2);text-decoration:none;
+    border-bottom:1px solid var(--gold-dim);padding-bottom:2px;
+    transition:color .4s var(--ease),border-color .4s var(--ease);
+  }
+  .btn-quiet:hover{color:var(--gold-2);border-color:var(--gold);}
+
+  @media (max-width:1000px){
+    .frame{inset:8px;}
+    .wrap{padding:0 26px;}
+    .grid{grid-template-columns:1fr;gap:40px;}
+    .kpis{grid-template-columns:1fr;}
+    .cm{grid-template-columns:48px repeat(2,1fr);}
+    .stage{grid-template-columns:1fr;}
+    .stage .t{text-align:left;}
+    .log li{grid-template-columns:52px 1fr;gap:6px 12px;}
+    .log .why{grid-column:1 / 3;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;}
+  }
+</style>
+</head>
+<body>
+<div class="frame" aria-hidden="true"></div>
+
+<div class="top">
+  <div class="wrap">
+    <div class="ident">
+      <span class="mark">AUTOMINER</span>
+      <span class="dataset">乳腺癌 Breast Cancer · 自动挖掘</span>
+    </div>
+    <div class="run-state">
+      <span class="badge"><i></i>运行中</span>
+      <span>第 3 / 5 步</span>
+      <span class="clock">00:41</span>
+    </div>
+  </div>
+</div>
+<div class="riverline"><i></i></div>
+
+<main class="wrap">
+  <div class="grid">
+
+    <!-- 左：河道 + 白盒日志 -->
+    <div>
+      <h2 class="label">溪流 · 五道工序</h2>
+      <ol class="stages">
+        <li class="stage done">
+          <div>
+            <h3>读取画像</h3>
+            <div class="out">569 行 × 31 列，缺失 0.0%，目标列 target（2 类）</div>
+          </div>
+          <div class="t">0.8s</div>
+        </li>
+        <li class="stage done">
+          <div>
+            <h3>清洗</h3>
+            <div class="out">无缺失、无重复；30 个数值特征按 3σ 标记 4 个离群点，保留不删</div>
+          </div>
+          <div class="t">1.4s</div>
+        </li>
+        <li class="stage now">
+          <div>
+            <h3>特征</h3>
+            <div class="out">标准化 30 维 → 方差筛除 6 维 → 保留 24 维</div>
+          </div>
+          <div class="t">进行中</div>
+        </li>
+        <li class="stage">
+          <div>
+            <h3>建模</h3>
+            <div class="out">待执行：将按样本量选逻辑回归 / 随机森林</div>
+          </div>
+          <div class="t">—</div>
+        </li>
+        <li class="stage">
+          <div>
+            <h3>评估</h3>
+            <div class="out">待执行：准确率、F1、混淆矩阵、特征重要性</div>
+          </div>
+          <div class="t">—</div>
+        </li>
+      </ol>
+
+      <div class="log">
+        <h2 class="label" style="margin-bottom:12px">白盒记录 · 为什么这么做</h2>
+        <ol>
+          <li><time>00:00:08</time><span class="who">规则引擎</span><span class="why">检测到目标列为 2 类且样本均衡，判为<b>二分类</b>；不调用大模型。</span></li>
+          <li><time>00:00:14</time><span class="who">规则引擎</span><span class="why">30 个特征全为数值型，缺失率为 0，<b>跳过插补</b>，仅做 3σ 离群标记。</span></li>
+          <li><time>00:00:22</time><span class="who">规则引擎</span><span class="why">方差低于 0.01 的 6 个特征被剔除，避免共线与噪声。</span></li>
+          <li><time>00:00:31</time><span class="who">智能体</span><span class="why">云端未配置，<b>降级规则引擎</b>，工具链沿用同一套模板。</span></li>
+          <li><time>00:00:38</time><span class="who">规则引擎</span><span class="why">特征矩阵已就绪：<b>569 × 24</b>，进入建模。</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- 右：结果 -->
+    <div class="side">
+      <div>
+        <h2 class="label">指标</h2>
+        <div class="kpis">
+          <div class="kpi"><div class="k">准确率</div><div class="v">0.962</div><div class="d">+0.014 较基线</div></div>
+          <div class="kpi"><div class="k">F1</div><div class="v">0.958</div><div class="d">macro</div></div>
+          <div class="kpi"><div class="k">AUC</div><div class="v">0.991</div><div class="d">5 折均值</div></div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="label">混淆矩阵 · 验证集</h2>
+        <div class="cm">
+          <div></div>
+          <div class="h">预测 恶性</div>
+          <div class="h">预测 良性</div>
+          <div class="rl">实 恶性</div>
+          <div class="cell c1">41</div>
+          <div class="cell c2">2</div>
+          <div class="rl">实 良性</div>
+          <div class="cell c3">3</div>
+          <div class="cell c4">68</div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="label">特征重要性 · Top 5</h2>
+        <ul class="feat">
+          <li><span class="n">worst concave points</span><span class="bar"><i style="width:100%"></i></span><span class="p">.184</span></li>
+          <li><span class="n">worst perimeter</span><span class="bar"><i style="width:78%"></i></span><span class="p">.143</span></li>
+          <li><span class="n">mean concave points</span><span class="bar"><i style="width:64%"></i></span><span class="p">.118</span></li>
+          <li><span class="n">worst radius</span><span class="bar"><i style="width:48%"></i></span><span class="p">.088</span></li>
+          <li><span class="n">mean texture</span><span class="bar"><i style="width:31%"></i></span><span class="p">.057</span></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="label">农舍 · 产物</h2>
+        <ul class="files">
+          <li>runs/2026-12-15_2314/run.json <span>2.1 KB</span></li>
+          <li>runs/2026-12-15_2314/steps.jsonl <span>18 KB</span></li>
+          <li>logs/automl.log <span>正在写</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="next">
+    <p>跑完可整段回放：每一步的输入、输出、参数与理由都留在 <b style="font-weight:400;color:var(--cream-2)">runs/</b> 里，可以逐帧重看。</p>
+    <div class="acts">
+      <a class="btn" href="#">等待完成后查看报告</a>
+      <a class="btn-quiet" href="#">中断本次运行</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>
