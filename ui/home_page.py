@@ -1,6 +1,6 @@
 """首页：任务总览（烛照 / Chiaroscuro）。
 
-视觉令牌见 design/mock-candle-run.html：暗场基座 + 唯一暖光边焦点面板。
+视觉令牌见 ui/theme.py：暗场基座 + 唯一暖光边焦点面板。
 数据全部来自真实仓库：datahub.list_datasets() 与 observability.list_runs()。
 """
 from __future__ import annotations

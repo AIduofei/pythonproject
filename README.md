@@ -149,7 +149,7 @@ AutoMiner/
 ├─ scripts/archive_runs.py # 归档 / 还原 runs/ 下的历史运行
 ├─ scripts/benchmark.py    # 固定流程的性能基线
 ├─ tests/                  # 核心路径、导出、日志轮转测试（pytest）
-└─ design/                 # 设计样张与界面截图
+└─ design/                 # 界面截图（README 里引用的效果图）
 ```
 
 ---
