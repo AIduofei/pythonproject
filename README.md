@@ -4,7 +4,7 @@
 
 不藏模型，不编指标，不把中间对象锁进黑箱。
 
-三份文档分工：本文件负责**部署与使用**；[PROJECT_WALKTHROUGH.md](PROJECT_WALKTHROUGH.md) 负责**项目梳理与汇报**（含可直接念的讲稿）；[CODE_READING_GUIDE.md](CODE_READING_GUIDE.md) 负责**带你读懂代码**（阅读顺序、语法点、改代码练习）。
+三份文档分工：本文件负责**部署与使用**；[PROJECT_WALKTHROUGH.md](PROJECT_WALKTHROUGH.md) 负责**项目梳理与汇报**（含可直接念的讲稿）；[CODE_READING_GUIDE.md](CODE_READING_GUIDE.md) 负责**带你读懂代码**（阅读顺序、语法点、改代码练习）。后两份另附同名的 `.docx` 版本，便于直接打印或发群。
 
 ---
 
@@ -134,7 +134,9 @@ python -m streamlit run app.py    # Windows 也可双击 start.bat
 AutoMiner/
 ├─ app.py                  # 入口：侧边栏配置 + 首页 + 六个页面（只渲染当前页）
 ├─ PROJECT_WALKTHROUGH.md  # 项目梳理与汇报手册（给队友，含讲稿）
+├─ PROJECT_WALKTHROUGH.docx # 同上，Word 版（便于打印/发送）
 ├─ CODE_READING_GUIDE.md   # 半天读懂代码：阅读路线、语法点、改代码练习
+├─ CODE_READING_GUIDE.docx # 同上，Word 版
 ├─ start.bat               # Windows 一键启动（8501）
 ├─ requirements.txt
 ├─ .env.example            # 云端模型配置样例（复制成 .env 或直接设环境变量）
