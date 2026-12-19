@@ -1,7 +1,19 @@
 """界面设计系统：烛照（Chiaroscuro）。
 
+职责：定义整套视觉令牌（色、字体、行高）与全局 CSS，并提供 inject/hero/section 三个版式入口；
+页面只调用这三处，不自己写色值与字号。
+
 单光源：暖光只落在当前焦点、主操作与关键结论上，其余沉入暗场。
 所有页面通过 inject() 注入样式，通过 section() 统一版式。
+
+为何这样设计：令牌集中在 :root 变量、样式集中在单个 CSS 字符串——改一处色值即可让所有引用
+令牌的地方生效，且每次 rerun 只需向页面注入一段文本，不必在六处页面里散着拼 inline style。
+选择器尽量落在 Streamlit 自动生成的容器类名上（如 st.container(key="am_nav") 对应 .st-key-am_nav），
+用这类局部作用域替代全局标签选择器，避免导航条样式漏到页面内其它同类型控件上。
+
+上下游契约：app.py 启动时调用一次 inject()；ui/ 各页面调用 section() 分节、按需调用 hero()。
+这里的类名（am-hero / am-section / am-rail / am-err）被 common.py 与 errors.py 的 HTML 片段引用，
+改选择器时需同步这两个文件。
 """
 from __future__ import annotations
 
@@ -16,6 +28,7 @@ GREEN = "#C79A5C"  # 兼容旧引用：强调色改为烛光
 
 CSS = """
 <style>
+/* ---------- 令牌：全站唯一的色与字体来源，页面只引用变量 ---------- */
 :root {
   --paper: #14110D;
   --paper-2: #1E1A14;
@@ -36,6 +49,7 @@ CSS = """
   --mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
 }
 
+/* ---------- 基座与排版：暗场打底，正文宽度收在 1240px 内，避免超宽屏一行读不完 ---------- */
 html, body, .stApp, [data-testid="stAppViewContainer"] {
   background: var(--paper);
   color: var(--ink);
@@ -120,6 +134,8 @@ code { color: var(--candle-hi); background: transparent; }
 .am-section p { margin: 0; max-width: 72ch; font-size: 12.5px; line-height: 1.75; color: var(--faint); }
 
 /* ---------- 页面导航（用单选项做成标签条：只渲染当前页） ---------- */
+/* 全部规则挂在 .st-key-am_nav 下：这个类名由 app.py 的 st.container(key="am_nav") 自动生成，
+   用它限定作用域，导航条样式就不会漏到页面内其它 radio 上 */
 .st-key-am_nav { margin: 4px 0 16px; }
 .st-key-am_nav [data-testid="stRadio"] > label { display: none; }
 .st-key-am_nav div[role="radiogroup"] {
@@ -149,6 +165,7 @@ code { color: var(--candle-hi); background: transparent; }
 .st-key-am_nav div[role="radiogroup"] label:has(input:checked) p { color: var(--ink); }
 
 /* ---------- 按钮 ---------- */
+/* 主操作唯一：只有 primary 用实心烛光，其余保持暗底描边，形成单光源 */
 .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
   border-radius: 5px;
   border: 1px solid var(--line);
@@ -188,6 +205,7 @@ code { color: var(--candle-hi); background: transparent; }
 }
 
 /* ---------- 输入控件 ---------- */
+/* Streamlit 的输入控件走 baseweb 的内联样式，这里普遍加 !important 才压得住默认浅底 */
 [data-baseweb="input"], [data-baseweb="select"] > div,
 .stTextArea textarea, [data-testid="stNumberInput"] input, [data-baseweb="textarea"] {
   background: #241F18 !important;
@@ -226,6 +244,7 @@ ul[role="listbox"] li:hover { background: #2A241C !important; color: var(--ink) 
 [data-testid="stCheckbox"] label span, [data-testid="stRadio"] label span { color: var(--ink-soft) !important; }
 
 /* ---------- 进度 / 指标 ---------- */
+/* 卡片/面板：统一的暗底描边容器，暖光只出现在主操作与选中态上 */
 [data-testid="stMetric"] {
   background: var(--paper-2);
   border: 1px solid var(--line-soft);
@@ -248,6 +267,7 @@ ul[role="listbox"] li:hover { background: #2A241C !important; color: var(--ink) 
 [data-testid="stProgress"] > div > div { background: var(--line-soft) !important; }
 
 /* ---------- 展开面板 ---------- */
+/* 表格与展开器都是「证据」而非「结论」，统一压到暗部，不与烛光抢注意力 */
 [data-testid="stExpander"] {
   border: 1px solid var(--line-soft);
   border-radius: 6px;
@@ -291,6 +311,7 @@ ul[role="listbox"] li:hover { background: #2A241C !important; color: var(--ink) 
 [data-testid="stAlert"] svg { fill: var(--muted); }
 
 /* ---------- 签名动作：白盒执行轨道 ---------- */
+/* 运行轨迹 rail：由 common.render_trace 生成，节点用负位移压在左侧竖线上，读起来像一道工序刻度 */
 .am-rail {
   margin: 8px 0 6px;
   padding-left: 24px;
@@ -366,6 +387,7 @@ ul[role="listbox"] li:hover { background: #2A241C !important; color: var(--ink) 
 }
 
 /* ---------- 统一错误面板 ---------- */
+/* 四层结构（类别小标／标题／原因／出口）与文案由 ui/errors.py 生成，这里只管版式 */
 .am-err {
   border: 1px solid rgba(176, 86, 61, 0.55);
   background: linear-gradient(180deg, rgba(176, 86, 61, 0.07), rgba(176, 86, 61, 0.03));
@@ -421,6 +443,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [role="tab"]:
   outline-offset: 3px;
 }
 
+/* ---------- 窄屏：主内容收窄边距、首屏标题降一号，避免小屏首屏被裁切 ---------- */
 @media (max-width: 760px) {
   [data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
   .am-hero { padding: 20px 20px 16px; }
@@ -431,10 +454,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [role="tab"]:
 
 
 def inject() -> None:
+    """注入全站样式：在页面开始渲染前调用即可，每次 rerun 注入同一段 CSS，幂等。
+
+    只需在 app.py 里调用一次；页面模块不应各自再调，否则同一段样式会被重复写入页面。
+    """
     st.markdown(CSS, unsafe_allow_html=True)
 
 
 def hero() -> None:
+    """渲染首屏品牌条：产品名、一句话定位与五段流水线。
+
+    只放静态引导文案，不放任何业务数字——实时数据由各页面自己的 section 与面板承担，
+    这样首屏不会因仓库为空而出现空白或占位符。
+    """
     st.markdown(
         '<div class="am-hero">'
         '<h1>AutoMiner</h1>'
@@ -451,6 +483,11 @@ def hero() -> None:
 
 
 def section(title: str, caption: str = "") -> None:
+    """渲染分节标题：title 用衬线大标题，caption 是可选的解释性小字。
+
+    参数顺序即视觉层级，caption 省略时只出标题；两者都经 html.escape 转义，
+    避免标题里出现尖括号把结构提前闭合。
+    """
     body = f'<div class="am-section"><h2>{html.escape(title)}</h2>'
     if caption:
         body += f"<p>{html.escape(caption)}</p>"

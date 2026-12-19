@@ -18,6 +18,7 @@ from pipeline.engine import run_nodes  # noqa: E402
 
 
 def _report(title: str, outcome) -> dict:
+    """统一打印一次运行的摘要，并返回指标字典供后续断言使用。"""
     metrics = outcome.record.get("metrics", {})
     print(f"[{title}] run_id={outcome.run_id} steps={len(outcome.steps)} success={outcome.record['success']}")
     for step in outcome.steps:
@@ -27,6 +28,11 @@ def _report(title: str, outcome) -> dict:
 
 
 def main() -> None:
+    """六段断言 = 六条验收契约：数据仓、分类、聚类、可视化、降级、CSV 导入。
+
+    刻意不依赖 Streamlit 前端：只要这个脚本通过，就说明"后端能力完整"，
+    界面出问题时可据此快速区分是前端还是后端的问题。
+    """
     print("== 1. 初始化数据集仓 ==")
     datahub.ensure_seed()
     metas = datahub.list_datasets()

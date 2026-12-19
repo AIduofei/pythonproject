@@ -30,7 +30,11 @@ ARCHIVE_DIR = RUN_DIR / "_archive"
 
 
 def scan_runs() -> List[Dict[str, str]]:
-    """列出 runs/ 下的真实运行（跳过 _archive），按创建时间从新到旧。"""
+    """列出 runs/ 下的真实运行（跳过 _archive），按创建时间从新到旧。
+
+    创建时间优先取 record.json 里的 created_at；档案损坏或缺失时退回目录 mtime，
+    保证"按时间归档"在数据不完整时仍能工作，而不是把这次运行漏掉。
+    """
     runs = []
     if not RUN_DIR.exists():
         return runs
@@ -57,7 +61,11 @@ def select_runs(
     keep: Optional[int] = None,
     before: Optional[str] = None,
 ) -> List[Dict[str, str]]:
-    """keep 保留最新 N 次；before 只归档该日期之前的；同时给出时取交集。"""
+    """keep 保留最新 N 次；before 只归档该日期之前的；同时给出时取交集。
+
+    入参 runs 已按"新 → 旧"排序，因此 runs[keep:] 正好是"最新 N 次之外"的部分；
+    先切片再过日期，是为了让 --keep 与 --before 同时给出时自然落到交集上。
+    """
     selected = runs if keep is None else runs[keep:]
     if before:
         selected = [r for r in selected if r["created_at"][:10] < before]
@@ -65,6 +73,11 @@ def select_runs(
 
 
 def archive(runs: List[Dict[str, str]], *, dry_run: bool = False) -> List[Path]:
+    """把选中的运行整体移动到 runs/_archive/<YYYY-MM>/ 下。
+
+    按 created_at 的月份分目录，避免单目录里堆几千个文件夹；
+    dry_run=True 只打印计划不移动，便于先核对再执行。
+    """
     moved = []
     for r in runs:
         src = RUN_DIR / r["run_id"]
@@ -79,6 +92,10 @@ def archive(runs: List[Dict[str, str]], *, dry_run: bool = False) -> List[Path]:
 
 
 def restore(run_id: str) -> Path:
+    """把一次运行从归档目录搬回 runs/，返回新路径。
+
+    目标已存在时直接报错退出，不覆盖现有运行——宁可让人手动处理，也不静默替换档案。
+    """
     matches = sorted(ARCHIVE_DIR.glob(f"*/{run_id}"))
     if not matches:
         raise SystemExit(f"归档里找不到 {run_id}。")

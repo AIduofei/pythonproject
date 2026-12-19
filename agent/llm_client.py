@@ -1,7 +1,15 @@
 """云端大模型客户端（OpenAI 兼容接口）。
 
-算力策略：本地 CPU 已锁频，大模型推理一律走云端 API；
-未配置或调用失败时，上层自动降级为规则引擎，任务仍可完成。
+职责：用 requests 直连 /chat/completions，负责配置读取、请求发送、响应取文本与用量统计，
+是三条自动化路线唯一的大模型出口。
+
+设计：算力策略规定本地 CPU 已锁频、大模型推理一律走云端 API，所以这里不做任何本地推理；
+未配置或调用失败时统一抛 LLMError，让 agent/runner 能识别并降级为规则引擎，任务照样完成；
+每次调用都把 token 与耗时追加写入 logs/cost_log.jsonl，便于答辩时说明成本与延迟量级。
+
+契约：上游读 core.paths.LOG_DIR 与 core.events.append_jsonl；下游由 agent/react.py、
+agent/dual.py 调用 chat()，由 agent/runner.py 通过 available() 决定是否降级，由 app.py
+「测试连接」按钮调用 ping()。
 """
 from __future__ import annotations
 
@@ -19,10 +27,12 @@ COST_LOG = LOG_DIR / "cost_log.jsonl"
 
 
 class LLMError(Exception):
-    pass
+    """云端大模型调用异常，供上层统一捕获后降级为规则引擎。"""
 
 
 class LLMClient:
+    """OpenAI 兼容接口的最小客户端：只实现 chat 与 ping，不引入额外 SDK。"""
+
     def __init__(
         self,
         base_url: Optional[str] = None,
@@ -36,6 +46,7 @@ class LLMClient:
         self.timeout = int(timeout or 30)
 
     def available(self) -> bool:
+        """是否具备调用条件：Base URL 与模型名都非空（API Key 留给网关自选）。"""
         return bool(self.base_url and self.model)
 
     def chat(
@@ -65,6 +76,7 @@ class LLMClient:
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=self.timeout)
         except requests.RequestException as e:
+            # 网络层异常统一翻译为 LLMError，调用方只需捕获一种异常即可走降级分支
             raise LLMError(f"网络请求失败：{e}") from e
         latency = round((time.perf_counter() - t0) * 1000, 1)
 
@@ -91,6 +103,8 @@ class LLMClient:
 
     @staticmethod
     def _log_cost(route: str, usage: dict, latency_ms: float, ok: bool) -> None:
+        # 成本与延迟追加写入 logs/cost_log.jsonl：一行一次调用，便于事后按路线统计 token 消耗；
+        # 写日志失败不能影响主流程（例如目录只读），因此只吞掉 OSError
         record = {
             "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "route": route,

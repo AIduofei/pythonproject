@@ -1,7 +1,11 @@
 """结果看板：一次运行的结论页（烛照 / Chiaroscuro）。
 
-版式同首页令牌：图录式页头 → 结论句 → 四个数字 → 主图 + 步骤清单 → 可复现带。
-数据全部来自 runs/<run_id>/record.json，不做任何推断性补全。
+可见区域：图录式页头 → 结论句 → 四个数字 → 指标走势与参数 / 混淆矩阵与步骤 → 可复现带，
+页底是导出区（指标 CSV / 报告 MD / 整包 ZIP）；版式同首页令牌。
+数据全部来自 runs/<run_id>/record.json，不做任何推断性补全。看板只呈现档案、不重算模型，
+否则屏幕上的数会与磁盘里的档案对不上；逐类指标也只由混淆矩阵推导，与矩阵严格同口径。
+依赖 observability.run_record（读档案与图片路径）、observability.export（三种导出）、
+datahub（数据集显示名与旧档案类名）、core.paths（定位图片绝对路径）。
 """
 from __future__ import annotations
 
@@ -161,12 +165,22 @@ NUM_LABELS = [
 
 
 def _short(text: object, limit: int = 64) -> str:
+    """压成单行并限长，None 当空串处理。
+
+    页面里的问题、参数、步骤说明统一走这里：长文本会撑破固定版式，超长时用省略号截断。
+    """
     s = " ".join(str(text or "").split())
     return s if len(s) <= limit else s[: limit - 1] + "…"
 
 
 def _claim(rec: Dict) -> str:
+    """挑一句本次运行自己写下的话当结论句。
+
+    优先级：summary 里的「解读：」行 → 最后一条 evaluate 步骤的消息 → 任意最后一条消息
+    → 固定兜底句。结论句必须来自档案，看板不自行编造解释。
+    """
     for line in str(rec.get("summary") or "").splitlines():
+        # 「解读：」行由执行链路写入，是档案里唯一经过归纳的结论文本
         if line.startswith("解读："):
             return line.replace("解读：", "").strip()
     steps = rec.get("steps") or []
@@ -181,7 +195,13 @@ def _claim(rec: Dict) -> str:
 
 
 def _history(runs: List[Dict], dataset: str, metric: str = "accuracy") -> List[float]:
+    """取同一数据集的历史指标序列（按时间升序，只保留最近 10 个）。
+
+    跨数据集的准确率不可比，所以先按 dataset 过滤；缺失或非数值直接跳过，
+    不做插值补齐——图上只画真实写进档案的数。
+    """
     vals = []
+    # 档案按创建时间升序排，折线才是从早到晚
     for r in sorted(runs, key=lambda x: str(x.get("created_at", ""))):
         if r.get("dataset") != dataset:
             continue
@@ -192,14 +212,21 @@ def _history(runs: List[Dict], dataset: str, metric: str = "accuracy") -> List[f
 
 
 def _chart(values: List[float], metric: str) -> str:
+    """用纯 SVG 画历史指标折线，返回 HTML 片段。
+
+    少于两个点直接给空态文案而不补造曲线；上下留 25% 余量（至少 0.004）让首末点不贴边，
+    并把纵轴夹在 [0, 1] 内；数值全部来自 _history，图本身不产生任何新数字。
+    """
     if len(values) < 2:
         return (
             '<div class="chart"><p class="empty">同数据集可比的历史运行不足两次，'
             "这里不补造曲线。多跑一次即可看到走势。</p></div>"
         )
     lo, hi = min(values), max(values)
+    # 留白避免折线贴边；再夹到 [0,1]，指标不会画出坐标区之外
     pad = max((hi - lo) * 0.25, 0.004)
     lo, hi = max(lo - pad, 0.0), min(hi + pad, 1.0)
+    # 所有值相同会让 (v-lo)/(hi-lo) 除零，人为撑开一点高度
     if hi - lo < 1e-6:
         hi = min(lo + 0.02, 1.0)
     w, h, left, top = 520, 150, 34, 12
@@ -234,19 +261,29 @@ def _chart(values: List[float], metric: str) -> str:
 
 
 def _pct(value: Optional[float]) -> str:
+    """格式化为百分比；None 显示破折号，避免把「没算出来」误读成 0%。"""
     return f"{value:.1%}" if value is not None else "—"
 
 
 def _per_class_block(cm: List[List[int]], labels: List[str]) -> str:
-    """逐类召回率 / 精确率 / F1，全部由混淆矩阵推导，不解析报告字符串。"""
+    """逐类召回率 / 精确率 / F1，全部由混淆矩阵推导，不解析报告字符串。
+
+    口径：行为实际、列为预测；support 取行和（该类真实样本数），hit 取对角（判对数），
+    precision 的分母取列和（被判为该类的样本数）；F1 为 P/R 的调和平均，分母为 0 时留空
+    （界面显示「—」），不按 0 计入。这样与本页矩阵严格同源，不从 classification_report 取数。
+    """
     n = len(cm)
+    # 列和＝该类被预测到的总次数，是精确率的分母
     col_sums = [sum(row[j] for row in cm) for j in range(n)]
     rows = []
     for i, row in enumerate(cm):
+        # support＝行和（该类真实样本数）；hit＝对角线元素（判对数）
         support = sum(row)
         hit = row[i] if i < len(row) else 0
+        # 召回＝判对 / 真实；分母为 0 表示该类没有样本，留 None 而不是 0
         recall = hit / support if support else None
         pred = col_sums[i] if i < len(col_sums) else 0
+        # 精确＝判对 / 被判为该类；F1＝2PR/(P+R)，P、R 任一为空或同为 0 时不计算
         precision = hit / pred if pred else None
         f1 = None
         if recall is not None and precision is not None and recall + precision > 0:
@@ -259,6 +296,7 @@ def _per_class_block(cm: List[List[int]], labels: List[str]) -> str:
             "precision": precision,
             "f1": f1,
         })
+    # 最差召回用于高亮（并列时都高亮）；全对时 worst 为 1，不标低
     worst = min((r["recall"] for r in rows if r["recall"] is not None), default=None)
 
     body = ""
@@ -284,8 +322,13 @@ def _per_class_block(cm: List[List[int]], labels: List[str]) -> str:
 
 
 def _mix_note(cm: List[List[int]], labels: List[str]) -> str:
-    """标出跨类最多的一组误判：实 → 判，一行说完，不挤成两行。"""
+    """标出跨类最多的一组误判：实 → 判，一行说完，不挤成两行。
+
+    只看非对角元素（对角是判对），取其中最大值；并列时额外报告组数，
+    全为 0 说明没有跨类误判。类别名直接用 cm_labels，不从报告文本里取。
+    """
     n = len(cm)
+    # 非对角＝误判方向，共 n×(n-1) 组
     pairs = [(i, j) for i in range(n) for j in range(n) if i != j]
     top = max((cm[i][j] for i, j in pairs), default=0)
     if top == 0:
@@ -299,8 +342,18 @@ def _mix_note(cm: List[List[int]], labels: List[str]) -> str:
 
 
 def render() -> None:
+    """渲染结果看板。
+
+    分区顺序：运行选择条 → 页头（编号 / 数据集 / 路线 / 成败）→ 问题与结论句 → 四个数字
+    → 左栏指标走势与参数、右栏混淆矩阵 / 逐类指标 / 步骤清单 → 可复现带 → 图片折叠区
+    → 页底导出（CSV / MD / ZIP）。
+    数据只取自 runs/<run_id>/record.json：没有档案时给「先去跑一次」的空态并直接返回；
+    指标缺失时退回至多 4 个数值型指标；混淆矩阵不可用时右栏这两块整体不渲染，不显示占位。
+    本页不写 session_state——选哪次运行由选择框自身维护，导出按钮用带 run_id 的 key 区隔。
+    """
     st.markdown(CSS, unsafe_allow_html=True)
 
+    # 只取最近 60 次：选择框用不到全量，读得越少页面越稳
     runs = run_record.list_runs(limit=60)
     if not runs:
         st.markdown(
@@ -326,6 +379,7 @@ def render() -> None:
     metrics = rec.get("metrics") or {}
     nums = [(k, lab, metrics.get(k)) for k, lab in NUM_LABELS if isinstance(metrics.get(k), (int, float))]
     if not nums:
+        # 没有标准四指标时（纯聚类 / 降维等）退回至多 4 个数值型指标，跳过 cm_ 前缀的矩阵格
         nums = [
             (k, k, v) for k, v in list(metrics.items())[:8]
             if isinstance(v, (int, float)) and not k.startswith("cm_")
@@ -347,11 +401,13 @@ def render() -> None:
         nums_html = '<div><div class="k">指标</div><div class="v">—</div><div class="d">本次未产出</div></div>'
 
     # 混淆矩阵：优先读整存的 cm + cm_labels（任意类别数），旧档案退回二分类四格
+    # 逐类指标一律由下面这张矩阵推导，绝不读 classification_report 之类的报告文本
     cm = metrics.get("cm")
     cm_labels = [str(x) for x in (metrics.get("cm_labels") or [])]
     cm_html = ""
     recall_html = ""
 
+    # 单元格色深按本矩阵峰值四档归一化，同一张矩阵内可比，不同档案之间不比较绝对深浅
     def tint(v: int, peak: int) -> str:
         r = v / peak if peak else 0
         if r >= 0.7:
@@ -386,6 +442,7 @@ def render() -> None:
         )
         recall_html = _per_class_block(cm, cm_labels)
     else:
+        # 旧档案只存了二分类四格；类名回查数据集 meta 的 target_names，取不到就用占位名
         cm_vals = [metrics.get(k) for k in ("cm_tn", "cm_fp", "cm_fn", "cm_tp")]
         if all(isinstance(v, int) for v in cm_vals):
             tn, fp, fn, tp = cm_vals
@@ -431,6 +488,7 @@ def render() -> None:
         steps_html = '<li><span class="no">—</span><span><span class="tool">无步骤记录</span></span><span class="ms">—</span></li>'
 
     params = {}
+    # 同名参数保留首次出现的值（预处理在前、模型在后），呈现当时的输入口径
     for s in steps:
         for k, v in (s.get("params") or {}).items():
             params.setdefault(k, v)
@@ -441,6 +499,7 @@ def render() -> None:
     ) or '<li><span class="k">参数</span><span class="v">该次运行未记录显式参数</span></li>'
 
     hist = _history(runs, rec.get("dataset", ""), "accuracy")
+    # 图数只按档案里记的 figures 统计，不扫目录，避免把别次运行的图算进来
     figs = len([f for s in steps for f in (s.get("figures") or [])])
     run_dir = f"runs/{rec.get('run_id', '')}"
 
@@ -496,6 +555,7 @@ def render() -> None:
 
     if figs:
         with st.expander("查看本次运行生成的原始图", expanded=False):
+            # 档案里存的是相对项目根的路径；图被清理过就静默跳过，不回退去找别的文件
             for s in steps:
                 for f in (s.get("figures") or []):
                     p = BASE_DIR / f

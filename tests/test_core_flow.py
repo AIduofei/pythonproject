@@ -31,7 +31,10 @@ SAMPLE = pd.DataFrame({
 
 @pytest.fixture()
 def uploaded():
-    """上传一份 CSV 并设好目标列，用例结束后删除数据集。"""
+    """上传一份 CSV 并设好目标列，用例结束后删除数据集。
+
+    用 fixture + finally 清理，保证即使断言失败也不留下测试数据。
+    """
     buf = io.BytesIO()
     SAMPLE.to_csv(buf, index=False)
     meta = datahub.import_csv("pytest_e2e.csv", buf.getvalue())

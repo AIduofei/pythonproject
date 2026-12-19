@@ -6,6 +6,9 @@
 
 流程固定为 标准化 → 切分 → 决策树 → 评估（不含绘图，避免把出图时间混进来）。
 每轮产生的临时运行档案会被清理，不会污染 runs/。
+
+为什么固定这一条流程：性能基线只在"流程完全一致"时才有可比性，
+多一步少一步都会让改动前后的数字失去意义；绘图单独排除是因为它受采样点数影响最大。
 """
 from __future__ import annotations
 
@@ -31,12 +34,14 @@ from pipeline.engine import run_nodes  # noqa: E402
 NODES = [
     {"tool": "standardize"},
     {"tool": "split_data", "params": {"test_size": 0.2, "random_state": 42}},
+    # max_depth=0 表示不限制深度，保证每轮模型结构完全一致、可比
     {"tool": "train_decision_tree", "params": {"max_depth": 0}},
     {"tool": "evaluate"},
 ]
 
 
 def _stats(values):
+    """返回 min / median / max 三个数：中位数抗抖动，极值反映最坏情况。"""
     return {
         "min": round(min(values), 2),
         "median": round(statistics.median(values), 2),
@@ -45,6 +50,7 @@ def _stats(values):
 
 
 def main() -> None:
+    """跑多轮固定流程，打印每步耗时并把结果写入 logs/benchmark.json。"""
     parser = argparse.ArgumentParser(description="跑固定流程的性能基线")
     parser.add_argument("--rounds", type=int, default=5, help="重复轮数（默认 5）")
     parser.add_argument("--dataset", default="breast_cancer", help="数据集名（默认 breast_cancer）")
@@ -69,6 +75,7 @@ def main() -> None:
         for step in outcome.steps:
             per_step.setdefault(step.tool, []).append(step.duration_ms)
         print(f"  第 {i + 1} 轮：{wall:.0f} ms，准确率 {(outcome.record.get('metrics') or {}).get('accuracy')}")
+        # 基准只看耗时，临时档案立即删除，避免几十个 run 污染列表页
         shutil.rmtree(RUN_DIR / outcome.run_id, ignore_errors=True)
 
     print("\n每步耗时（ms）")

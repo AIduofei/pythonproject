@@ -1,4 +1,8 @@
-"""日志轮转与运行归档的纯逻辑测试：不依赖前端，也不动真实 runs/ 数据。"""
+"""日志轮转与运行归档的纯逻辑测试：不依赖前端，也不动真实 runs/ 数据。
+
+为什么用 tmp_path 而不是真实目录：轮转与归档都会移动/删除文件，
+测试必须完全隔离，否则跑一次测试就毁掉本地历史运行。
+"""
 from __future__ import annotations
 
 import json
@@ -15,6 +19,7 @@ from scripts.archive_runs import select_runs  # noqa: E402
 
 
 def _read_ints(path: Path, backups: int = 2) -> list:
+    """按轮转顺序（旧分片 → 当前文件）读出所有记录的 i 值，用于验证"连续尾部"。"""
     values = []
     for part in rotated_files(path, backups=backups):
         for line in part.read_text(encoding="utf-8").splitlines():
